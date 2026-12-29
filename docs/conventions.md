@@ -1,0 +1,52 @@
+# Conventions
+
+## Language and tooling
+
+- **TypeScript strict** everywhere in `src/`. Avoid `any`; prefer explicit domain types in `src/vision/types.ts` and `src/types/`.
+- **React 19** function components and hooks only. No class components.
+- **Vite** for dev/build, **ESLint** (`npm run lint`) must pass, `tsc -b` must pass before every commit.
+- No runtime backend, no Python, no external AI APIs.
+
+## Code style
+
+- Keep code **basic-to-intermediate and readable**: small files, clear names, short functions, comments that explain *why* rather than *what*.
+- One responsibility per module:
+  - `vision/` is framework-agnostic (no React imports).
+  - React components never call models directly — they consume hooks/engine snapshots.
+  - Views in `features/<view>/` compose reusable parts from `components/`.
+- File naming:
+  - React components: `PascalCase.tsx` (e.g. `CameraStage.tsx`).
+  - Modules/utilities/hooks: `camelCase.ts` (e.g. `visionEngine.ts`, `useVision.ts`).
+  - Styles: lowercase hyphenated files (`tokens.css`, `components.css`).
+- Prefer named exports for utilities and reusable components.
+- Reuse before you duplicate: if two views need the same widget, move it to `components/ui/` or `components/vision/`; if two labs need the same engine code, it belongs in `src/vision/` or a `shared/` folder.
+
+## Settings and state
+
+- All user preferences live in one typed `Settings` object with defaults, loaded/saved through `vision/storage.ts` (localStorage key `neurolab.ai-vision.settings`).
+- The camera session and engine live in a single `VisionProvider` at app level so camera keeps running while navigating between views.
+- Privacy-sensitive optional data (future local face profiles) must be explicitly opt-in and stored only in IndexedDB.
+
+## Documentation
+
+- Every folder has a `README.md`: purpose, contents, status, links.
+- When a feature changes behaviour, update the matching README and `docs/`.
+- Model or library additions must be recorded in `docs/models-and-credits.md` with source, version and license.
+
+## Git workflow
+
+- Branches:
+  - `main` — stable, deployable via GitHub Pages.
+  - `feature/<name>` — development branches (current: `feature/developement`).
+- Commit messages follow **Conventional Commits**:
+  - `docs(computer-vision/face-detection): add lab documentation`
+  - `feat(vision): add hand landmark detector`
+  - `feat(ui): add reusable stat card`
+  - `fix(camera): handle camera disconnect`
+  - `chore(deploy): add GitHub Pages workflow`
+- Each folder was introduced with its own documented commit. Keep commits focused; commit and push regularly on feature branches.
+
+## Assets
+
+- Model weights and WASM runtimes are hosted locally under `public/models/` and `public/vendor/`, version-pinned, with source and license noted.
+- Never hard-code absolute root paths (`/models/...`); resolve with `assetUrl()` so GitHub Pages sub-paths keep working.
