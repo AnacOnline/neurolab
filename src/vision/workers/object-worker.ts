@@ -23,6 +23,9 @@ const worker = self as unknown as {
   onmessage: ((event: MessageEvent<ObjectWorkerRequest>) => void) | null;
 };
 
+/** YOLOX feature pyramid strides, matching the 3549 output rows for a 416px input. */
+const DECODE_STRIDES = [8, 16, 32] as const;
+
 let session: ort.InferenceSession | null = null;
 let backend: ObjectBackend = 'WASM';
 let modelUrl = '';
@@ -142,44 +145,61 @@ function decodeOutput(outputs: OutputMap, request: ObjectDetectRequest): ObjectW
   const candidates: Candidate[] = [];
   const { scale, threshold, nmsIou, videoWidth, videoHeight } = request;
 
-  for (let row = 0; row < rows; row += 1) {
-    const offset = row * columns;
-    const objectness = data[offset + 4];
-    if (objectness < threshold) continue; // score = objectness × class score ≤ objectness
+  // The official YOLOX-Tiny ONNX export returns raw head outputs (tx, ty, tw, th in
+  // grid units) concatenated for strides 8, 16 and 32. Decode each cell to input-space
+  // pixels: center = (t + grid) × stride, size = exp(t) × stride.
+  let rowOffset = 0;
+  for (const stride of DECODE_STRIDES) {
+    const grid = YOLOX_INPUT_SIZE / stride;
+    const cellCount = grid * grid;
 
-    let bestScore = 0;
-    let bestClass = 0;
-    for (let c = 0; c < classCount; c += 1) {
-      const classScore = data[offset + 5 + c];
-      if (classScore > bestScore) {
-        bestScore = classScore;
-        bestClass = c;
+    for (let cell = 0; cell < cellCount; cell += 1) {
+      const offset = (rowOffset + cell) * columns;
+      const objectness = data[offset + 4];
+      if (objectness < threshold) continue; // score = objectness × class score ≤ objectness
+
+      let bestScore = 0;
+      let bestClass = 0;
+      for (let c = 0; c < classCount; c += 1) {
+        const classScore = data[offset + 5 + c];
+        if (classScore > bestScore) {
+          bestScore = classScore;
+          bestClass = c;
+        }
       }
+
+      const score = objectness * bestScore;
+      if (score < threshold) continue;
+
+      const gridX = cell % grid;
+      const gridY = Math.floor(cell / grid);
+      const centerX = ((data[offset] + gridX) * stride) / scale;
+      const centerY = ((data[offset + 1] + gridY) * stride) / scale;
+      const boxWidth = (Math.exp(data[offset + 2]) * stride) / scale;
+      const boxHeight = (Math.exp(data[offset + 3]) * stride) / scale;
+
+      const x1 = Math.max(0, centerX - boxWidth / 2);
+      const y1 = Math.max(0, centerY - boxHeight / 2);
+      const x2 = Math.min(videoWidth, centerX + boxWidth / 2);
+      const y2 = Math.min(videoHeight, centerY + boxHeight / 2);
+      if (x2 - x1 < 2 || y2 - y1 < 2) continue;
+
+      candidates.push({
+        x1,
+        y1,
+        x2,
+        y2,
+        score,
+        classId: bestClass,
+        className: COCO_CLASSES[bestClass] ?? `class ${bestClass}`,
+      });
     }
 
-    const score = objectness * bestScore;
-    if (score < threshold) continue;
+    rowOffset += cellCount;
+  }
 
-    const centerX = data[offset] / scale;
-    const centerY = data[offset + 1] / scale;
-    const boxWidth = data[offset + 2] / scale;
-    const boxHeight = data[offset + 3] / scale;
-
-    const x1 = Math.max(0, centerX - boxWidth / 2);
-    const y1 = Math.max(0, centerY - boxHeight / 2);
-    const x2 = Math.min(videoWidth, centerX + boxWidth / 2);
-    const y2 = Math.min(videoHeight, centerY + boxHeight / 2);
-    if (x2 - x1 < 2 || y2 - y1 < 2) continue;
-
-    candidates.push({
-      x1,
-      y1,
-      x2,
-      y2,
-      score,
-      classId: bestClass,
-      className: COCO_CLASSES[bestClass] ?? `class ${bestClass}`,
-    });
+  if (rowOffset !== rows) {
+    throw new Error(`Unexpected YOLOX output shape: ${rows} rows for ${YOLOX_INPUT_SIZE}px input.`);
   }
 
   candidates.sort((a, b) => b.score - a.score);

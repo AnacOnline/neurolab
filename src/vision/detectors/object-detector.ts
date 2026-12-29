@@ -119,7 +119,7 @@ export class ObjectDetector implements Detector<RawObject> {
     return this.initPromise;
   }
 
-  async detect(video: HTMLVideoElement, _timestampMs: number): Promise<RawObject[]> {
+  async detect(video: HTMLVideoElement): Promise<RawObject[]> {
     if (!this.worker || !this.ready) return [];
 
     const videoWidth = video.videoWidth;

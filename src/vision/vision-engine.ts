@@ -49,6 +49,8 @@ export interface CameraState {
 /** Immutable snapshot consumed by React through useSyncExternalStore. */
 export interface VisionSnapshot {
   camera: CameraState;
+  /** Intrinsic size of the camera frames, or 0×0 before the stream is ready. */
+  frameSize: { width: number; height: number };
   /** Measured render-loop frames per second. */
   fps: number;
   results: FrameResults;
@@ -191,6 +193,15 @@ export class VisionEngine {
   private handleDeviceChange = (): void => {
     void this.refreshDevices();
   };
+
+  /** Release camera, models and listeners. Called when the whole app unmounts. */
+  dispose(): void {
+    this.stopCamera();
+    this.listeners.clear();
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.removeEventListener) {
+      navigator.mediaDevices.removeEventListener('devicechange', this.handleDeviceChange);
+    }
+  }
 
   /* --------------------------- Settings / canvas --------------------------- */
 
@@ -689,6 +700,7 @@ export class VisionEngine {
     const results = this.buildResults();
     return {
       camera: { ...this.camera },
+      frameSize: { width: this.sourceVideo.videoWidth, height: this.sourceVideo.videoHeight },
       fps: Math.round(this.fpsRate.value),
       results,
       stats: this.buildStats(results),
@@ -708,6 +720,7 @@ export class VisionEngine {
 export function createInitialSnapshot(): VisionSnapshot {
   return {
     camera: { status: 'idle', error: null, devices: [], deviceId: null, stream: null },
+    frameSize: { width: 0, height: 0 },
     fps: 0,
     results: emptyFrameResults(),
     stats: emptyLiveStats(),
