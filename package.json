@@ -2,7 +2,7 @@
   "name": "neurolab",
   "homepage": "https://anaconline.github.io/neurolab",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,8 +11,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "6.0.1",
+    "@fontsource-variable/space-grotesk": "6.0.1",
     "@mediapipe/tasks-vision": "1.5.0",
-    "gh-pages": "^6.3.0",
+    "lucide-react": "1.96.0",
     "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
