@@ -23,9 +23,13 @@ detection boxes and confidence scores. `face_landmarker.task` produces the
 
 - Input tensor: `images`, `float32[1, 3, 416, 416]`, BGR channel order, raw 0–255 values
   (no `/255`), letterboxed top-left with gray padding value `114`.
-- Output tensor: `output`, `float32[1, 3549, 85]`
-  (`cx, cy, w, h, objectness, 80 COCO class scores`).
-- Decoding and class-wise NMS happen in `src/vision/workers/object-worker.ts`.
+- Output tensor: `output`, `float32[1, 3549, 85]` — the official export returns
+  **raw head outputs** (no decoded boxes): `tx, ty, tw, th` in grid units, then an
+  already sigmoid-activated objectness score and 80 COCO class scores.
+- Rows are concatenated per stride: 52×52 at stride 8, 26×26 at stride 16, 13×13 at
+  stride 32 (row-major within each grid).
+- Decode per cell (`center = (t + grid) × stride`, `size = exp(t) × stride`), scaling to
+  the source frame and class-wise NMS all happen in `src/vision/workers/object-worker.ts`.
 
 ## Gesture recognition
 

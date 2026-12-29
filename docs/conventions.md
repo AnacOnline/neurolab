@@ -2,7 +2,7 @@
 
 ## Language and tooling
 
-- **TypeScript strict** everywhere in `src/`. Avoid `any`; prefer explicit domain types in `src/vision/types.ts` and `src/types/`.
+- **TypeScript strict** everywhere in `src/`. Avoid `any`; prefer explicit domain types in `src/vision/types.ts`.
 - **React 19** function components and hooks only. No class components.
 - **Vite** for dev/build, **ESLint** (`npm run lint`) must pass, `tsc -b` must pass before every commit.
 - No runtime backend, no Python, no external AI APIs.
@@ -16,15 +16,16 @@
   - Views in `features/<view>/` compose reusable parts from `components/`.
 - File naming:
   - React components: `PascalCase.tsx` (e.g. `CameraStage.tsx`).
-  - Modules/utilities/hooks: `camelCase.ts` (e.g. `visionEngine.ts`, `useVision.ts`).
+  - Modules/utilities: `kebab-case.ts` (e.g. `vision-engine.ts`, `object-worker.ts`). Hooks: `camelCase.ts` with a `use` prefix (e.g. `useVision.ts`).
   - Styles: lowercase hyphenated files (`tokens.css`, `components.css`).
 - Prefer named exports for utilities and reusable components.
 - Reuse before you duplicate: if two views need the same widget, move it to `components/ui/` or `components/vision/`; if two labs need the same engine code, it belongs in `src/vision/` or a `shared/` folder.
 
 ## Settings and state
 
-- All user preferences live in one typed `Settings` object with defaults, loaded/saved through `vision/storage.ts` (localStorage key `neurolab.ai-vision.settings`).
-- The camera session and engine live in a single `VisionProvider` at app level so camera keeps running while navigating between views.
+- All user preferences live in one typed `VisionSettings` object with defaults, loaded/saved through `vision/storage.ts` (localStorage key `neurolab.ai-vision.settings.v1`) and sanitised/clamped on every load.
+- The camera session and engine live in a single `VisionProvider` at app level so the camera keeps running while navigating between views. Components read snapshots through `useVision()` / `useSettings()` — never by importing the engine singleton directly.
+- Theme is applied with `data-theme="dark" | "light"` on `<html>`; all surfaces and overlays use the CSS custom properties from `styles/tokens.css`.
 - Privacy-sensitive optional data (future local face profiles) must be explicitly opt-in and stored only in IndexedDB.
 
 ## Documentation

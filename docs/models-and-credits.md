@@ -16,6 +16,7 @@ Notes:
 
 - MediaPipe models: © Google LLC, licensed under the Apache License 2.0.
 - YOLOX: © Megvii Technology, licensed under the Apache License 2.0. YOLOX is used instead of Ultralytics YOLO (AGPL-3.0) to keep the project license-friendly.
+- The official `yolox_tiny.onnx` (0.1.1rc0) export outputs raw head tensors (`float32[1, 3549, 85]`: `tx, ty, tw, th` in grid units, then sigmoid-activated objectness and 80 class scores) without decoded boxes. The app decodes them in `src/vision/workers/object-worker.ts` (`center = (t + grid) × stride`, `size = exp(t) × stride`) and applies class-wise NMS.
 - Gesture recognition is a geometric rule-based classifier implemented in this repository on top of hand landmarks; it uses no additional model.
 - Full model download URLs, the YOLOX tensor contract and refresh instructions live in [`public/models/README.md`](../public/models/README.md).
 
@@ -34,6 +35,8 @@ Sizes and SHA-256 hashes of the vendored runtime files are recorded in [`public/
 | --- | --- | --- |
 | React / React DOM | UI | MIT |
 | react-router-dom | Hash-based navigation | MIT |
+| lucide-react | Icons (tree-shaken SVG components) | ISC |
+| @fontsource-variable/inter, @fontsource-variable/space-grotesk | Locally bundled variable fonts (no CDN) | SIL OFL 1.1 |
 | Vite, TypeScript, ESLint and plugins | Build and tooling (dev only) | MIT / BSD-2-Clause |
 
 ## How assets are refreshed
