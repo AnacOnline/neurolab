@@ -15,7 +15,8 @@ A scratchpad for prototypes, one-off studies and ideas that are not yet a polish
 ## Ideas backlog
 
 - Hand gesture smoothing: majority vote vs hysteresis vs exponential scores.
-- YOLOX confidence/NMS grid search on a short clip.
+- NanoDet confidence/NMS grid search on a short clip.
+- Pyodide/OpenCV vs TypeScript inference: throughput and accuracy trade-offs per model.
 - Pose-based squat counter state machine.
 - Tracker comparison: greedy IoU vs Hungarian matching.
 - Per-module scheduling strategies for running 4 models at once.

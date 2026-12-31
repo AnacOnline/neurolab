@@ -4,30 +4,35 @@ All AI models and runtime libraries are hosted locally and version-pinned. Nothi
 
 ## AI models
 
-| Model | Used for | File | Source | Version | Size (bytes) | SHA-256 | License |
-| --- | --- | --- | --- | --- | ---: | --- | --- |
-| MediaPipe Hand Landmarker (float16) | Hand landmarks, handedness | `public/models/hand_landmarker.task` | `storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/` | 1 | 7,819,105 | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` | Apache-2.0 |
-| MediaPipe Face Landmarker (float16) | 478 landmarks, head geometry | `public/models/face_landmarker.task` | `storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/` | 1 | 3,758,596 | `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff` | Apache-2.0 |
-| MediaPipe BlazeFace short-range (float16) | Face boxes + confidence scores | `public/models/blaze_face_short_range.tflite` | `storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/` | 1 | 229,746 | `b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f` | Apache-2.0 |
-| MediaPipe Pose Landmarker Lite (float16) | Body pose, 33 landmarks | `public/models/pose_landmarker_lite.task` | `storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/` | 1 | 5,777,746 | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` | Apache-2.0 |
-| YOLOX-Tiny (ONNX) | 80-class COCO object detection | `public/models/yolox_tiny.onnx` | `github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0` | 0.1.1rc0 | 20,219,662 | `427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7` | Apache-2.0 |
+All six ONNX models come from the [OpenCV Zoo](https://github.com/opencv/opencv_zoo) (fp32 exports) and are executed by OpenCV DNN inside Python (`python/neurolab/`). int8 variants were tested and rejected as slower and less accurate under WebAssembly.
+
+| Model | Used for | File | Source | Size (bytes) | SHA-256 | License |
+| --- | --- | --- | --- | ---: | --- | --- |
+| YuNet (2023mar) | Face boxes, scores, 5 key points, orientation | `public/models/face_detection_yunet_2023mar.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx` | 232,589 | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` | MIT |
+| MediaPipe Palm Detection (2023feb) | Hand boxes and palm key points | `public/models/palm_detection_mediapipe_2023feb.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/palm_detection_mediapipe/palm_detection_mediapipe_2023feb.onnx` | 3,905,734 | `78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c` | Apache-2.0 |
+| MediaPipe Hand Pose (2023feb) | 21 hand landmarks, handedness, confidence | `public/models/handpose_estimation_mediapipe_2023feb.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/handpose_estimation_mediapipe/handpose_estimation_mediapipe_2023feb.onnx` | 4,099,621 | `db0898ae717b76b075d9bf563af315b29562e11f8df5027a1ef07b02bef6d81c` | Apache-2.0 |
+| MediaPipe Person Detection (2023mar) | Person boxes for pose | `public/models/person_detection_mediapipe_2023mar.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/person_detection_mediapipe/person_detection_mediapipe_2023mar.onnx` | 11,990,159 | `47fd5599d6fa17608f03e0eb0ae230baa6e597d7e8a2c8199fe00abea55a701f` | Apache-2.0 |
+| MediaPipe Pose Estimation (2023mar) | 33 body landmarks with visibility, score | `public/models/pose_estimation_mediapipe_2023mar.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/pose_estimation_mediapipe/pose_estimation_mediapipe_2023mar.onnx` | 5,557,238 | `9d89c599319a18fb7d2e28451a883476164543182bafca5f09eb2cf767ed2f3f` | Apache-2.0 |
+| NanoDet-m-plus 1.5× (2022nov) | 80-class COCO object detection | `public/models/object_detection_nanodet_2022nov.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/object_detection_nanodet/object_detection_nanodet_2022nov.onnx` | 3,800,954 | `4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186` | Apache-2.0 |
 
 Notes:
 
-- MediaPipe models: © Google LLC, licensed under the Apache License 2.0.
-- YOLOX: © Megvii Technology, licensed under the Apache License 2.0. YOLOX is used instead of Ultralytics YOLO (AGPL-3.0) to keep the project license-friendly.
-- The official `yolox_tiny.onnx` (0.1.1rc0) export outputs raw head tensors (`float32[1, 3549, 85]`: `tx, ty, tw, th` in grid units, then sigmoid-activated objectness and 80 class scores) without decoded boxes. The app decodes them in `src/vision/workers/object-worker.ts` (`center = (t + grid) × stride`, `size = exp(t) × stride`) and applies class-wise NMS.
-- Gesture recognition is a geometric rule-based classifier implemented in this repository on top of hand landmarks; it uses no additional model.
-- Full model download URLs, the YOLOX tensor contract and refresh instructions live in [`public/models/README.md`](../public/models/README.md).
+- OpenCV Zoo models: YuNet © opencv_zoo contributors (MIT); MediaPipe models © Google LLC (Apache-2.0), ONNX conversions published in the OpenCV Zoo; NanoDet © Megvii Technology (Apache-2.0).
+- MediaPipe, TensorFlow and `mediapipe` Python packages cannot run inside Pyodide (no TensorFlow/MediaPipe wheels for WebAssembly). v2 therefore runs the OpenCV DNN ports of these models in Python. Face analysis uses 5 key points instead of the 478-point mesh of v1.
+- Gesture recognition is a geometric rule-based classifier implemented in Python (`python/neurolab/gestures.py`) on top of hand landmarks; it uses no additional model. Posture recognition (`posture.py`), head-orientation heuristics (`face.py`) and tracking (`tracker.py`) are also pure Python.
+- Total model weights: about 28 MB. Full URLs, I/O contracts and refresh instructions live in [`public/models/README.md`](../public/models/README.md).
 
-## Runtime libraries (vendored assets in `public/vendor/`)
+## Python runtime (vendored assets in `public/vendor/pyodide/`)
 
 | Library | Version | Role | Vendored files | License |
 | --- | --- | --- | --- | --- |
-| `@mediapipe/tasks-vision` | 1.5.0 | Face, hand and pose landmarkers (WASM + JS) | `vendor/mediapipe/vision_wasm_internal.{js,wasm}`, `LICENSE` | Apache-2.0 |
-| `onnxruntime-web` | 1.31.1 | YOLOX inference in a Web Worker (WebGPU → WASM fallback) | `vendor/ort/ort-wasm-simd-threaded.jsep.{mjs,wasm}` | MIT |
+| `pyodide` (npm `pyodide@314.0.8`) | 314.0.8 · Python 3.14.2 · ABI `pyemscripten_2026_0_wasm32` | CPython runtime compiled to WebAssembly, executed in a module Web Worker | `vendor/pyodide/pyodide.mjs`, `pyodide.asm.mjs`, `pyodide.asm.wasm`, `python_stdlib.zip`, `pyodide-lock.json` | MPL-2.0 |
+| `numpy` (Pyodide wheel) | 2.4.6 | Arrays for frame buffers, anchors and model post-processing | `vendor/pyodide/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl` | BSD-3-Clause |
+| `opencv-python` (Pyodide wheel) | 4.11.0.86 | JPEG decode/encode, image processing, `cv2.FaceDetectorYN`, `cv2.dnn` inference | `vendor/pyodide/opencv_python-4.11.0.86-cp314-cp314-pyemscripten_2026_0_wasm32.whl` | Apache-2.0 |
 
-Sizes and SHA-256 hashes of the vendored runtime files are recorded in [`public/vendor/README.md`](../public/vendor/README.md). Exact package versions are pinned in `package.json` and `package-lock.json`.
+The wheels are copied/downloaded once by `npm run vendor:pyodide` and verified against the SHA-256 recorded in `pyodide-lock.json`. Sizes and hashes are listed in [`public/vendor/README.md`](../public/vendor/README.md). Exact package versions are pinned in `package.json` and `package-lock.json`.
+
+The Python application itself (`python/neurolab/*.py`) is packed into `public/python/neurolab.zip` by `npm run export:python` (a deterministic, stored zip built only with Node's `zlib`). The archive is committed and regenerated by `predev`/`prebuild`.
 
 ## Application dependencies
 
@@ -37,11 +42,13 @@ Sizes and SHA-256 hashes of the vendored runtime files are recorded in [`public/
 | react-router-dom | Hash-based navigation | MIT |
 | lucide-react | Icons (tree-shaken SVG components) | ISC |
 | @fontsource-variable/inter, @fontsource-variable/space-grotesk | Locally bundled variable fonts (no CDN) | SIL OFL 1.1 |
+| `pyodide` (dev dependency) | Source of the vendored Pyodide runtime | MPL-2.0 |
 | Vite, TypeScript, ESLint and plugins | Build and tooling (dev only) | MIT / BSD-2-Clause |
 
 ## How assets are refreshed
 
-1. Pin the npm package versions (`npm install @mediapipe/tasks-vision onnxruntime-web`).
-2. Copy the WASM runtime files from the installed packages into `public/vendor/` (see `public/vendor/README.md`).
-3. Download the pinned model files into `public/models/` from the URLs above and record their SHA-256 hashes in `public/models/README.md`.
-4. Verify every model's license and update this file.
+1. Pin the npm package version (`npm install -D pyodide@<version>`) and run `npm run vendor:pyodide` to refresh `public/vendor/pyodide/` (verifies wheel SHA-256 against `pyodide-lock.json`).
+2. Update `RUNTIME_VERSIONS` in `src/vision/models.ts`, the tables in `public/vendor/README.md` and this file.
+3. Download the pinned ONNX model files into `public/models/` from the OpenCV Zoo URLs above and record their SHA-256 hashes in `public/models/README.md`.
+4. For Python code changes run `npm run export:python`; update `python/README.md` if the frame contract changes.
+5. Verify every model's license, run `npm run build` and test all four pipelines in a browser.

@@ -14,7 +14,7 @@ Neural networks explained by building them: first from scratch in TypeScript to 
 - **From scratch first** — a small matrix/autograd helper makes backpropagation concrete and inspectable.
 - **Visualize everything** — loss curves, weight heatmaps, decision boundaries, attention maps.
 - **Browser runtimes for scale** — TensorFlow.js or ONNX Runtime Web for demos that need larger models.
-- No Python at runtime; everything is static and local.
+- No backend and no server-side runtime; everything is static and local (AI Vision runs its Python core in the browser via Pyodide, labs run in TypeScript).
 
 ## Shared building blocks (planned)
 

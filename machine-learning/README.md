@@ -1,6 +1,6 @@
 # Machine Learning
 
-Classic machine-learning labs that run in the browser. Every algorithm is implemented in TypeScript (no Python, no backend) with interactive visualizations so the maths can be *seen* moving.
+Classic machine-learning labs that run in the browser. Every algorithm is implemented in TypeScript (no backend, no server) with interactive visualizations so the maths can be *seen* moving.
 
 ## Labs
 

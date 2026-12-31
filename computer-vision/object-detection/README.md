@@ -1,6 +1,6 @@
 # Object Detection
 
-Detect common objects from the 80 COCO classes in a live webcam stream using a YOLO-family model running locally through ONNX Runtime Web.
+Detect common objects from the 80 COCO classes in a live webcam stream using NanoDet running locally in Python with OpenCV DNN.
 
 ## What you get in AI Vision (`#/object`)
 
@@ -11,11 +11,12 @@ Detect common objects from the 80 COCO classes in a live webcam stream using a Y
 
 ## How it works
 
-1. **Model** — YOLOX-Tiny (official ONNX release, Apache-2.0) with a 416×416 input and 80 COCO classes. YOLOX is the anchor-free YOLO family from Megvii, chosen for its permissive license and small browser-friendly footprint.
-2. **Preprocessing** — the current video frame is drawn letterboxed into a 416×416 `OffscreenCanvas` on the main thread, transferred as an `ImageBitmap` to a dedicated **Web Worker**, converted to a normalized `float32` NCHW tensor.
-3. **Inference** — ONNX Runtime Web inside the worker. WebGPU is requested first; if unavailable or failing, the WASM SIMD backend is used (single-threaded, because static hosts do not send COOP/COEP headers).
-4. **Post-processing** — the raw output `[1, 3549, 85]` (cx, cy, w, h, objectness, 80 class scores) is decoded, scored and filtered with class-wise non-maximum suppression. Boxes are mapped back to video pixel coordinates.
-5. **Tracking** — the shared `Tracker` assigns stable IDs and estimates movement so the same bottle keeps its ID between frames.
+1. **Model** — NanoDet-m-plus 1.5× (`object_detection_nanodet_2022nov.onnx`, OpenCV Zoo, Apache-2.0): anchor-free, 416×416 input, 80 COCO classes. The 1.5× variant was chosen for its small footprint and good accuracy under WebAssembly.
+2. **Frame transport** — the main thread sends the frame as an `ImageBitmap` to a module **Web Worker**; the worker scales it to at most 640 px on its longest side and encodes a JPEG (q 0.85) on an `OffscreenCanvas`, then hands the bytes to Python.
+3. **Preprocessing (Python)** — OpenCV decodes the JPEG, resizes the frame letterboxed into a 416×416 canvas with the top-left aligned, pads the remainder with zeros, converts BGR → RGB and normalizes with ImageNet mean/std into a `float32[1, 3, 416, 416]` tensor (`python/neurolab/objects.py`).
+4. **Inference** — `cv2.dnn` inside Pyodide (single-threaded WebAssembly, because static hosts do not send COOP/COEP headers).
+5. **Post-processing** — six output tensors (class scores and box predictions for strides 8, 16 and 32; 52×52 + 26×26 + 13×13 = 3549 anchors) are decoded with the NanoDet distribution focal loss integral, filtered by the confidence threshold, kept up to 60 detections and reduced with class-wise greedy NMS. Boxes are mapped back to video pixel coordinates.
+6. **Tracking** — the shared Python `Tracker` assigns stable IDs, blended boxes and velocity EMA so the same bottle keeps its ID between frames.
 
 ## COCO classes
 
@@ -23,24 +24,25 @@ The model recognizes 80 everyday categories including `person`, `cell phone`, `l
 
 ## Why a Web Worker?
 
-ONNX inference can take tens of milliseconds. Running it off the main thread keeps the camera preview smooth and lets the canvas render at display refresh rate while inference runs at its own pace.
+Python/OpenCV inference takes hundreds of milliseconds under WebAssembly. Running it off the main thread keeps the camera preview smooth and lets the canvas render at display refresh rate while inference runs at its own pace.
 
 ## Experiments
 
-- Compare latency between WebGPU and WASM backends in the dashboard.
+- Compare latency between frame sizes (480 / 640 / 960 px max side) in the dashboard.
 - Tune confidence (0.25 → 0.7) and NMS IoU thresholds.
 - Visualize the letterbox mapping to verify boxes stay aligned.
-- Add a second YOLO model and compare speed vs accuracy.
+- Try another OpenCV Zoo detector (e.g. YOLOX or YOLOv8 exported to ONNX) and compare speed vs accuracy.
 
 ## Model
 
 | File | Source | License |
 |---|---|---|
-| `public/models/yolox_tiny.onnx` | `github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx` | Apache-2.0 (Megvii YOLOX) |
+| `public/models/object_detection_nanodet_2022nov.onnx` | `github.com/opencv/opencv_zoo/raw/main/models/object_detection_nanodet/object_detection_nanodet_2022nov.onnx` | Apache-2.0 (NanoDet, Megvii Technology) |
 
 ## Status
 
 - Integrated into AI Vision (run `npm run dev`, open `#/object`).
-- Standalone experiment scripts: planned.
+- Python implementation: `python/neurolab/objects.py`.
+- Standalone lab scripts: planned.
 
 See also: [hand-tracking](../hand-tracking/README.md) · [pose-estimation](../pose-estimation/README.md) · [CV overview](../README.md)
