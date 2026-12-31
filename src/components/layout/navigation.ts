@@ -60,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
         path: '/object',
         label: 'Object',
         icon: Box,
-        description: '80-class YOLOX object detection in a Web Worker',
+        description: '80-class NanoDet object detection in a Python worker',
       },
       {
         path: '/pose',

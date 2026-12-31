@@ -9,6 +9,7 @@ import { RuntimeList } from '../../components/vision/RuntimeList';
 import { useSettings } from '../../hooks/useSettings';
 import { useVision } from '../../hooks/useVision';
 import { MODULE_META } from '../../vision/moduleMeta';
+import { RUNTIME_VERSIONS } from '../../vision/models';
 
 const GESTURE_GUIDE: Array<{ name: string; rule: string }> = [
   { name: 'Open palm', rule: 'All five fingers extended.' },
@@ -24,7 +25,7 @@ const FEATURES = [
   {
     icon: Hand,
     title: '21 landmarks per hand',
-    text: 'Wrist, thumb, index, middle, ring and pinky joints in image coordinates from Hand Landmarker.',
+    text: 'Wrist, thumb, index, middle, ring and pinky joints from the MediaPipe hand landmark model (OpenCV DNN in Python).',
   },
   {
     icon: ScanFace,
@@ -75,7 +76,7 @@ export function HandView() {
 
           <Card
             title="Inside the hand pipeline"
-            subtitle="One landmark model feeds both hand metrics and the gesture classifier."
+            subtitle="Two OpenCV DNN models — palm detection, then hand landmarks — run in Python and feed both hand metrics and the gesture classifier."
             icon={<Hand size={18} aria-hidden="true" />}
           >
             <div className="feature-grid">
@@ -178,8 +179,12 @@ export function HandView() {
           <Card title="Model details" icon={<Grip size={18} aria-hidden="true" />} className="detail-card">
             <dl className="detail-list">
               <div>
-                <dt>Model</dt>
-                <dd>hand_landmarker.task</dd>
+                <dt>Palm detector</dt>
+                <dd>palm_detection_mediapipe_2023feb.onnx</dd>
+              </div>
+              <div>
+                <dt>Landmark model</dt>
+                <dd>handpose_estimation_mediapipe_2023feb.onnx</dd>
               </div>
               <div>
                 <dt>Max hands</dt>
@@ -187,11 +192,13 @@ export function HandView() {
               </div>
               <div>
                 <dt>Gesture classifier</dt>
-                <dd>Rule-based, no extra model</dd>
+                <dd>Rule-based in Python, no extra model</dd>
               </div>
               <div>
                 <dt>Runtime</dt>
-                <dd>MediaPipe Tasks Vision 1.5.0 · GPU → CPU</dd>
+                <dd>
+                  Pyodide {RUNTIME_VERSIONS.pyodide} · Python {RUNTIME_VERSIONS.python} · OpenCV {RUNTIME_VERSIONS.opencv} (WASM)
+                </dd>
               </div>
               <div>
                 <dt>Gesture latency</dt>

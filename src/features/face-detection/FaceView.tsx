@@ -9,22 +9,23 @@ import { RuntimeList } from '../../components/vision/RuntimeList';
 import { useSettings } from '../../hooks/useSettings';
 import { useVision } from '../../hooks/useVision';
 import { MODULE_META } from '../../vision/moduleMeta';
+import { RUNTIME_VERSIONS } from '../../vision/models';
 
 const FEATURES = [
   {
     icon: Crosshair,
-    title: '478-point face mesh',
-    text: 'Face Landmarker returns dense 3D landmarks for eyes, brows, lips, iris and the face oval.',
+    title: '5 facial key points',
+    text: 'YuNet locates both eyes, the nose tip and both mouth corners in one lightweight pass.',
   },
   {
     icon: Compass,
     title: 'Head orientation',
-    text: 'Yaw, pitch and roll are estimated from the eye line, nose tip and chin geometry in degrees.',
+    text: 'Yaw, pitch and roll are estimated from the eye line, nose tip and mouth line in degrees.',
   },
   {
     icon: Users,
     title: 'Multi-face',
-    text: 'Up to five faces per frame are tracked, each with a real BlazeFace detection score.',
+    text: 'Up to five faces per frame are tracked, each with a real YuNet detection score.',
   },
   {
     icon: Fingerprint,
@@ -51,7 +52,7 @@ export function FaceView() {
           </Badge>
         }
         title="Face Detection"
-        description="Multi-face detection with dense 478-landmark meshes, head orientation estimates and persistent track IDs — all on-device."
+        description="Multi-face detection with five facial key points, head orientation estimates and persistent track IDs — all computed in Python on-device."
         actions={
           <Button variant="secondary" icon={SlidersHorizontal} onClick={() => navigate('/settings')}>
             Configure
@@ -65,7 +66,7 @@ export function FaceView() {
 
           <Card
             title="Inside the face pipeline"
-            subtitle="Two lightweight MediaPipe models work together on every processed frame."
+            subtitle="One lightweight YuNet model runs in Python (OpenCV DNN via Pyodide) on every processed frame."
             icon={<ScanFace size={18} aria-hidden="true" />}
           >
             <div className="feature-grid">
@@ -137,12 +138,12 @@ export function FaceView() {
           <Card title="Model details" icon={<Compass size={18} aria-hidden="true" />} className="detail-card">
             <dl className="detail-list">
               <div>
-                <dt>Landmark model</dt>
-                <dd>face_landmarker.task</dd>
+                <dt>Model</dt>
+                <dd>face_detection_yunet_2023mar.onnx</dd>
               </div>
               <div>
-                <dt>Detector model</dt>
-                <dd>blaze_face_short_range.tflite</dd>
+                <dt>Key points</dt>
+                <dd>5 per face (eyes, nose, mouth)</dd>
               </div>
               <div>
                 <dt>Max faces</dt>
@@ -150,7 +151,9 @@ export function FaceView() {
               </div>
               <div>
                 <dt>Runtime</dt>
-                <dd>MediaPipe Tasks Vision 1.5.0 · GPU → CPU</dd>
+                <dd>
+                  Pyodide {RUNTIME_VERSIONS.pyodide} · Python {RUNTIME_VERSIONS.python} · OpenCV {RUNTIME_VERSIONS.opencv} (WASM)
+                </dd>
               </div>
               <div>
                 <dt>Assets</dt>
@@ -158,7 +161,7 @@ export function FaceView() {
               </div>
             </dl>
             <p className="fine-print">
-              Orientation angles are heuristic estimates from landmark geometry, not biometric identity data.{' '}
+              Orientation angles are heuristic estimates from the five key points, not biometric identity data.{' '}
               <span className="inline-swatch" style={{ background: face.color } as CSSProperties} />
             </p>
           </Card>

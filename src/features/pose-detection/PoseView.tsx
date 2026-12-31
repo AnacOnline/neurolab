@@ -9,6 +9,7 @@ import { RuntimeList } from '../../components/vision/RuntimeList';
 import { useSettings } from '../../hooks/useSettings';
 import { useVision } from '../../hooks/useVision';
 import { MODULE_META } from '../../vision/moduleMeta';
+import { RUNTIME_VERSIONS } from '../../vision/models';
 
 const FEATURES = [
   {
@@ -74,7 +75,7 @@ export function PoseView() {
 
           <Card
             title="Inside the pose pipeline"
-            subtitle="Pose Landmarker Lite balances speed and landmark quality for live video."
+            subtitle="A person detector and a 33-keypoint pose model run in Python via OpenCV DNN."
             icon={<PersonStanding size={18} aria-hidden="true" />}
           >
             <div className="feature-grid">
@@ -164,8 +165,12 @@ export function PoseView() {
           <Card title="Model details" icon={<Bone size={18} aria-hidden="true" />} className="detail-card">
             <dl className="detail-list">
               <div>
-                <dt>Model</dt>
-                <dd>pose_landmarker_lite.task</dd>
+                <dt>Person detector</dt>
+                <dd>person_detection_mediapipe_2023mar.onnx</dd>
+              </div>
+              <div>
+                <dt>Pose model</dt>
+                <dd>pose_estimation_mediapipe_2023mar.onnx</dd>
               </div>
               <div>
                 <dt>Landmarks</dt>
@@ -177,11 +182,13 @@ export function PoseView() {
               </div>
               <div>
                 <dt>Runtime</dt>
-                <dd>MediaPipe Tasks Vision 1.5.0 · GPU → CPU</dd>
+                <dd>
+                  Pyodide {RUNTIME_VERSIONS.pyodide} · Python {RUNTIME_VERSIONS.python} · OpenCV {RUNTIME_VERSIONS.opencv} (WASM)
+                </dd>
               </div>
               <div>
                 <dt>Confidence score</dt>
-                <dd>Mean visibility of 10 core joints</dd>
+                <dd>Pose model confidence</dd>
               </div>
             </dl>
           </Card>

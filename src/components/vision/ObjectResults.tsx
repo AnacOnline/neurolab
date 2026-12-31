@@ -17,7 +17,7 @@ export function ObjectResults() {
       <EmptyState
         icon={CameraOff}
         title="Camera is off"
-        description="Start the camera to detect up to 80 everyday object classes with YOLOX-Tiny."
+        description="Start the camera to detect up to 80 everyday object classes with NanoDet."
       />
     );
   }
@@ -27,7 +27,7 @@ export function ObjectResults() {
       <EmptyState
         icon={Box}
         title="Object detection is disabled"
-        description="Turn the object module back on to run YOLOX in its Web Worker again."
+        description="Turn the object module back on to run NanoDet in the Python worker again."
       />
     );
   }

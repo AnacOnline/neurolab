@@ -21,58 +21,58 @@ const PIPELINE_STEPS: Array<{ title: string; text: string }> = [
   },
   {
     title: 'Schedule',
-    text: 'A requestAnimationFrame loop ticks each enabled pipeline at its own target rate, skipping models that are still busy.',
+    text: 'A requestAnimationFrame loop computes which pipelines are due at their configured maximum rate and batches them into one job for the Python worker.',
   },
   {
-    title: 'Infer locally',
-    text: 'MediaPipe runs on the GPU delegate with CPU fallback. YOLOX runs in a Web Worker via ONNX Runtime Web (WebGPU, then WASM SIMD).',
+    title: 'Infer in Python',
+    text: 'A Web Worker boots Pyodide (Python 3.14 in WebAssembly) with OpenCV and six ONNX models. Inference, tracking, gestures and posture all run in Python; TypeScript only captures frames, forwards thresholds and draws overlays.',
   },
   {
     title: 'Track',
-    text: 'Raw detections pass through an IoU + center-distance tracker that smooths boxes, estimates velocity and keeps stable IDs.',
+    text: 'Inside Python, detections pass through an IoU + center-distance tracker that smooths boxes, estimates velocity and keeps stable IDs.',
   },
   {
     title: 'Render & report',
-    text: 'A Canvas 2D overlay redraws on every animation frame while React receives throttled snapshots for live statistics.',
+    text: 'A Canvas 2D overlay redraws on every animation frame while React receives throttled snapshots of runtime states, Python timings and live statistics.',
   },
 ];
 
 const MODELS = [
   {
     module: 'Face',
-    model: 'MediaPipe Face Landmarker + BlazeFace short-range',
-    files: 'public/models/face_landmarker.task · blaze_face_short_range.tflite',
-    license: 'Apache-2.0',
+    model: 'YuNet (OpenCV FaceDetectorYN)',
+    files: 'public/models/face_detection_yunet_2023mar.onnx',
+    license: 'MIT',
   },
   {
     module: 'Hand',
-    model: 'MediaPipe Hand Landmarker',
-    files: 'public/models/hand_landmarker.task',
+    model: 'MediaPipe Palm Detection + Hand Pose (OpenCV DNN)',
+    files: 'public/models/palm_detection_mediapipe_2023feb.onnx · handpose_estimation_mediapipe_2023feb.onnx',
     license: 'Apache-2.0',
   },
   {
     module: 'Gesture',
-    model: 'Geometric rule classifier on 21 hand landmarks (no model file)',
-    files: 'src/vision/detectors/gesture-detector.ts',
+    model: 'Geometric rule classifier in Python on 21 hand landmarks (no model file)',
+    files: 'python/neurolab/gestures.py',
     license: 'Project code',
   },
   {
     module: 'Object',
-    model: 'YOLOX-Tiny (COCO 80 classes) on ONNX Runtime Web 1.31.1',
-    files: 'public/models/yolox_tiny.onnx',
-    license: 'Apache-2.0 · ORT MIT',
+    model: 'NanoDet-m-plus 1.5× (COCO 80 classes), OpenCV DNN',
+    files: 'public/models/object_detection_nanodet_2022nov.onnx',
+    license: 'Apache-2.0',
   },
   {
     module: 'Pose',
-    model: 'MediaPipe Pose Landmarker Lite',
-    files: 'public/models/pose_landmarker_lite.task',
+    model: 'MediaPipe Person Detection + Pose Estimation (OpenCV DNN)',
+    files: 'public/models/person_detection_mediapipe_2023mar.onnx · pose_estimation_mediapipe_2023mar.onnx',
     license: 'Apache-2.0',
   },
   {
     module: 'Runtime',
-    model: 'MediaPipe Tasks Vision 1.5.0 WASM · ONNX Runtime Web WASM/WebGPU',
-    files: 'public/vendor/mediapipe/ · public/vendor/ort/',
-    license: 'Apache-2.0 · MIT',
+    model: 'Pyodide 314.0.8 (Python 3.14.2) · OpenCV 4.11.0 · NumPy 2.4.6 · Python archive neurolab.zip',
+    files: 'public/vendor/pyodide/ · public/python/neurolab.zip',
+    license: 'MPL-2.0 · Apache-2.0 · BSD-3-Clause',
   },
 ];
 
@@ -80,10 +80,11 @@ const TECH_STACK = [
   'React 19',
   'TypeScript',
   'Vite 8',
-  'MediaPipe Tasks Vision 1.5.0',
-  'ONNX Runtime Web 1.31.1',
-  'YOLOX-Tiny',
-  'WebGPU → WASM',
+  'Pyodide 314.0.8',
+  'Python 3.14',
+  'OpenCV 4.11',
+  'NumPy 2.4',
+  'WebAssembly',
   'Web Workers',
   'Canvas 2D',
   'getUserMedia',
@@ -94,10 +95,10 @@ const TECH_STACK = [
 const BROWSER_POINTS = [
   'Camera access needs a secure context: HTTPS (GitHub Pages) or http://localhost.',
   'If the camera is busy, missing or blocked, the stage explains exactly how to fix it.',
-  'Chrome or Edge on desktop is recommended: WebGPU speeds up YOLOX and GPU delegates speed up MediaPipe.',
-  'Without WebGPU, YOLOX falls back to single-threaded WASM SIMD automatically (GitHub Pages sends no COOP/COEP headers).',
+  'The first run downloads about 26 MB of Pyodide/OpenCV WASM assets and 28 MB of ONNX models from this site; the browser caches them afterwards.',
+  'All inference is single-threaded WebAssembly, so expect a few processed frames per second when every module is enabled. A desktop Chromium, Firefox or Safari browser with module workers is recommended.',
   'All asset URLs are relative and routing is hash-based, so the app works from the /neurolab/ project sub-path.',
-  'No backend, no Python at runtime, no cloud AI APIs, no cookies and no analytics.',
+  'No backend, no server-side Python, no cloud AI APIs, no cookies and no analytics.',
 ];
 
 export function AboutView() {
@@ -158,10 +159,10 @@ export function AboutView() {
         >
           <ul className="check-list">
             <li>
-              <Check size={15} aria-hidden="true" /> Camera frames, landmarks and embeddings are never uploaded.
+              <Check size={15} aria-hidden="true" /> Camera frames, landmarks and Python inference results never leave this tab.
             </li>
             <li>
-              <Check size={15} aria-hidden="true" /> Model weights and WASM runtimes are local, same-origin, pinned assets.
+              <Check size={15} aria-hidden="true" /> Model weights, the Python package and WASM runtimes are local, same-origin, pinned assets.
             </li>
             <li>
               <Check size={15} aria-hidden="true" /> Nothing is recorded by default — there is no recording feature.
@@ -231,13 +232,15 @@ export function AboutView() {
         <div className="table-notes">
           <p>
             <Cpu size={14} aria-hidden="true" />
-            About 38 MB of model weights and 44 MB of WASM runtimes ship with the static site. Assets are cached by the
-            browser after the first load; logs, settings and inference never leave the page.
+            About 28 MB of model weights, 26 MB of Pyodide/OpenCV WASM assets and a 30 kB Python archive ship with the
+            static site. Assets are cached by the browser after the first load; logs, settings and inference never leave
+            the page.
           </p>
           <p>
             <Sparkles size={14} aria-hidden="true" />
-            Credits: MediaPipe © Google LLC (Apache-2.0) · YOLOX © Megvii Technology (Apache-2.0) · ONNX Runtime ©
-            Microsoft (MIT) · React (MIT) · Vite (MIT). A project-wide license for NeuroLab has not been selected yet.
+            Credits: OpenCV Zoo models (YuNet MIT; MediaPipe &amp; NanoDet Apache-2.0) · MediaPipe © Google LLC
+            (Apache-2.0) · Pyodide (MPL-2.0) · OpenCV (Apache-2.0) · NumPy (BSD-3-Clause) · React (MIT) · Vite (MIT). A
+            project-wide license for NeuroLab has not been selected yet.
           </p>
         </div>
       </Card>

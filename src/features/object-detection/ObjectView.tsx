@@ -9,27 +9,28 @@ import { RuntimeList } from '../../components/vision/RuntimeList';
 import { useSettings } from '../../hooks/useSettings';
 import { useVision } from '../../hooks/useVision';
 import { MODULE_META } from '../../vision/moduleMeta';
+import { RUNTIME_VERSIONS } from '../../vision/models';
 
 const FEATURES = [
   {
     icon: Webhook,
     title: 'Off the main thread',
-    text: 'Frames are letterboxed on the main thread, transferred as an ImageBitmap and decoded inside a dedicated Web Worker.',
+    text: 'The engine transfers an ImageBitmap to a Web Worker, where a 640-px JPEG is encoded and decoded by OpenCV in Python.',
   },
   {
     icon: Cpu,
-    title: 'WebGPU → WASM fallback',
-    text: 'ONNX Runtime Web requests WebGPU first and automatically retries on single-threaded WASM SIMD if needed.',
+    title: 'Python + OpenCV DNN',
+    text: 'NanoDet runs in Python via OpenCV DNN inside Pyodide (WebAssembly) — no ONNX Runtime Web and no WebGPU requirement.',
   },
   {
     icon: Layers,
     title: '80 COCO classes',
-    text: 'Class-wise non-maximum suppression turns 3,549 raw predictions into clean boxes with confidence scores.',
+    text: 'Class-wise non-maximum suppression turns 3,549 anchor predictions into clean boxes with confidence scores.',
   },
   {
     icon: Gauge,
     title: '416 × 416 input',
-    text: 'YOLOX-Tiny preprocesses BGR frames at raw 0–255 values with gray padding, matching the official demo.',
+    text: 'NanoDet letterboxes RGB frames to 416 × 416 with zero padding and ImageNet mean/std normalisation in Python.',
   },
 ];
 
@@ -52,7 +53,7 @@ export function ObjectView() {
           </Badge>
         }
         title="Object Detection"
-        description="YOLOX-Tiny detects 80 COCO object classes in real time inside a Web Worker, using WebGPU when available and WASM otherwise."
+        description="NanoDet-m-plus detects 80 COCO object classes in a Python worker (Pyodide + OpenCV DNN), with every frame processed locally."
         actions={
           <Button variant="secondary" icon={SlidersHorizontal} onClick={() => navigate('/settings')}>
             Configure
@@ -66,7 +67,7 @@ export function ObjectView() {
 
           <Card
             title="Inside the object pipeline"
-            subtitle="A single ONNX model running in a Web Worker keeps the interface responsive."
+            subtitle="A single ONNX model executed by OpenCV DNN inside Python in a Web Worker keeps the interface responsive."
             icon={<Box size={18} aria-hidden="true" />}
           >
             <div className="feature-grid">
@@ -87,7 +88,7 @@ export function ObjectView() {
 
           <Card
             title="Object categories in frame"
-            subtitle="Grouped from the latest YOLOX result."
+            subtitle="Grouped from the latest NanoDet result."
             icon={<Layers size={18} aria-hidden="true" />}
             actions={<Badge tone={categories.length > 0 ? 'success' : 'neutral'}>{categories.length} found</Badge>}
           >
@@ -119,7 +120,7 @@ export function ObjectView() {
         <aside className="workspace__side">
           <Card
             title="Objects in frame"
-            subtitle="Live YOLOX detections with confidence, IDs and motion."
+            subtitle="Live NanoDet detections with confidence, IDs and motion."
             icon={<Box size={18} aria-hidden="true" />}
             actions={<Badge tone={snapshot.stats.objects > 0 ? 'success' : 'neutral'}>{snapshot.stats.objects}</Badge>}
           >
@@ -128,13 +129,13 @@ export function ObjectView() {
 
           <Card
             title="Object module"
-            subtitle="Control the YOLOX pipeline and inspect its runtime."
+            subtitle="Control the NanoDet pipeline and inspect its runtime."
             icon={<SlidersHorizontal size={18} aria-hidden="true" />}
           >
             <div className="stack-md">
               <ToggleField
                 label="Object detection"
-                description="Loads or releases the Web Worker on demand."
+                description="Toggle live without restarting the camera — the Python runtime stays warm."
                 checked={object.enabled}
                 onChange={(enabled) => updateObject({ enabled })}
               />
@@ -169,11 +170,11 @@ export function ObjectView() {
             <dl className="detail-list">
               <div>
                 <dt>Model</dt>
-                <dd>yolox_tiny.onnx</dd>
+                <dd>object_detection_nanodet_2022nov.onnx</dd>
               </div>
               <div>
                 <dt>Input / output</dt>
-                <dd>[1,3,416,416] → [1,3549,85]</dd>
+                <dd>[1,3,416,416] → 3 heads (3,549 anchors × 80 classes)</dd>
               </div>
               <div>
                 <dt>Classes</dt>
@@ -181,11 +182,15 @@ export function ObjectView() {
               </div>
               <div>
                 <dt>Runtime</dt>
-                <dd>ONNX Runtime Web 1.31.1 · {cameraRunning && runtime.state === 'ready' ? runtime.backend : 'WebGPU → WASM'}</dd>
+                <dd>
+                  {cameraRunning && runtime.state === 'ready'
+                    ? `${runtime.backend} · OpenCV DNN`
+                    : `Pyodide ${RUNTIME_VERSIONS.pyodide} · OpenCV ${RUNTIME_VERSIONS.opencv} (WASM)`}
+                </dd>
               </div>
               <div>
                 <dt>License</dt>
-                <dd>Apache-2.0 (YOLOX)</dd>
+                <dd>Apache-2.0 (NanoDet · OpenCV Zoo)</dd>
               </div>
             </dl>
           </Card>

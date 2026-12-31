@@ -57,7 +57,7 @@ const PRIVACY_POINTS: Array<{ icon: LucideIcon; title: string; text: string }> =
   { icon: ShieldCheck, title: 'Frames stay local', text: 'Webcam frames are processed inside this browser tab and never uploaded.' },
   { icon: Lock, title: 'No cloud AI, no recording', text: 'Every model asset is served from this site. Nothing is recorded by default.' },
   { icon: Database, title: 'Local preferences only', text: 'Settings live in localStorage; optional local profiles use IndexedDB in the future.' },
-  { icon: Zap, title: 'Hardware accelerated', text: 'MediaPipe GPU delegate and ONNX WebGPU with automatic CPU / WASM fallback.' },
+  { icon: Zap, title: 'Python in your browser', text: 'All detection, tracking, gesture and posture logic runs in Python via Pyodide (WebAssembly) inside a Web Worker.' },
 ];
 
 export function DashboardView() {
@@ -118,7 +118,7 @@ export function DashboardView() {
             <Badge tone="accent" dot>
               Real models · local inference
             </Badge>
-            <span className="hero__eyebrow-text">MediaPipe + YOLOX-Tiny in your browser</span>
+            <span className="hero__eyebrow-text">Python + OpenCV in your browser</span>
           </div>
           <h1 className="hero__title">
             Your camera,
@@ -127,7 +127,7 @@ export function DashboardView() {
           </h1>
           <p className="hero__text">
             NeuroLab AI Vision turns a single webcam stream into a real-time perception workspace — faces, hands,
-            gestures, 80 object classes and full-body pose — with every frame processed on this device.
+            gestures, 80 object classes and full-body pose — with every frame processed on this device in Python.
           </p>
           <div className="hero__actions">
             {running ? (
@@ -298,7 +298,7 @@ export function DashboardView() {
           <div className="privacy-card__footer">
             <div className="privacy-card__chips">
               <span className="mini-chip">
-                <Timer size={13} aria-hidden="true" /> 4–30 Hz per module
+                <Timer size={13} aria-hidden="true" /> 1-30 Hz max rate per module
               </span>
               <span className="mini-chip">
                 <Sparkles size={13} aria-hidden="true" /> 7 gestures

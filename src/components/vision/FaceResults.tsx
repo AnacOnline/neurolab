@@ -51,7 +51,7 @@ export function FaceResults() {
               <span className="detection-item__swatch" aria-hidden="true" />
               <span>Face #{face.id}</span>
               <Badge tone="info">{face.orientation}</Badge>
-              <span className="detection-item__tag">478 landmarks</span>
+              <span className="detection-item__tag">5 key points</span>
             </div>
             <span className="confidence-value">{percent(face.score)}</span>
           </div>

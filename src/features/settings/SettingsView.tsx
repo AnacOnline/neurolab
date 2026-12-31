@@ -127,7 +127,7 @@ export function SettingsView() {
               <div className="card-divider" />
               <ToggleField
                 label="Landmarks & skeletons"
-                description="478 face points, 21 hand points, 33 pose joints and their connections."
+                description="5 face key points, 21 hand points, 33 pose joints and their connections."
                 checked={settings.showLandmarks}
                 onChange={(showLandmarks) => update({ showLandmarks })}
               />
@@ -157,7 +157,7 @@ export function SettingsView() {
               Detection modules
             </h2>
             <p className="section__subtitle">
-              Changing a threshold or frequency reloads only that model on its next scheduled frame — the camera is never restarted.
+              Changing a threshold or frequency resets only that pipeline's tracker on its next scheduled frame — the camera is never restarted.
             </p>
           </div>
           <Badge tone="neutral">1–30 Hz per pipeline</Badge>
@@ -270,7 +270,7 @@ export function SettingsView() {
               max={0.95}
               step={0.05}
               displayValue={settings.object.threshold.toFixed(2)}
-              hint="Minimum objectness × class score for a YOLOX detection to be kept."
+              hint="Minimum class score for a NanoDet detection to be kept."
             />
             <Slider
               label="NMS IoU threshold"
@@ -290,7 +290,7 @@ export function SettingsView() {
               max={30}
               step={1}
               displayValue={`${settings.object.frequencyHz} Hz`}
-              hint="Target inferences per second for the YOLOX Web Worker."
+              hint="Maximum rate for the NanoDet pipeline in the Python worker."
             />
           </ModuleSettingsCard>
 
