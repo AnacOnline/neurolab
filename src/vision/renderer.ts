@@ -1,4 +1,3 @@
-import { FaceLandmarker, HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
 import type { VisionSettings } from './settings';
 import type { Box, FrameResults, HandDetection, Point } from './types';
 
@@ -13,13 +12,84 @@ export interface RenderInput {
   showGestures: boolean;
 }
 
-const FACE_LANDMARK_COUNT = 478;
+/** YuNet returns 5 key points per face: right eye, left eye, nose tip, right mouth corner, left mouth corner. */
+const FACE_LANDMARK_COUNT = 5;
 
-/** Index pair describing a landmark connection (matches MediaPipe's Connection shape). */
+/** Index pair describing a landmark connection. */
 interface Connection {
   start: number;
   end: number;
 }
+
+/** The two drawn face lines: eye line (0–1) and mouth line (3–4). */
+const FACE_CONNECTIONS: Connection[] = [
+  { start: 0, end: 1 },
+  { start: 3, end: 4 },
+];
+
+/** 21-point hand skeleton: wrist, thumb, index, middle, ring and pinky. */
+const HAND_CONNECTIONS: Connection[] = [
+  { start: 0, end: 1 },
+  { start: 1, end: 2 },
+  { start: 2, end: 3 },
+  { start: 3, end: 4 },
+  { start: 0, end: 5 },
+  { start: 5, end: 6 },
+  { start: 6, end: 7 },
+  { start: 7, end: 8 },
+  { start: 5, end: 9 },
+  { start: 9, end: 10 },
+  { start: 10, end: 11 },
+  { start: 11, end: 12 },
+  { start: 9, end: 13 },
+  { start: 13, end: 14 },
+  { start: 14, end: 15 },
+  { start: 15, end: 16 },
+  { start: 13, end: 17 },
+  { start: 17, end: 18 },
+  { start: 18, end: 19 },
+  { start: 19, end: 20 },
+  { start: 0, end: 17 },
+];
+
+/** 33-point body skeleton: face, shoulders, arms, hips, legs and feet. */
+const POSE_CONNECTIONS: Connection[] = [
+  { start: 0, end: 1 },
+  { start: 1, end: 2 },
+  { start: 2, end: 3 },
+  { start: 3, end: 7 },
+  { start: 0, end: 4 },
+  { start: 4, end: 5 },
+  { start: 5, end: 6 },
+  { start: 6, end: 8 },
+  { start: 9, end: 10 },
+  { start: 11, end: 12 },
+  { start: 11, end: 13 },
+  { start: 13, end: 15 },
+  { start: 15, end: 17 },
+  { start: 15, end: 19 },
+  { start: 15, end: 21 },
+  { start: 17, end: 19 },
+  { start: 12, end: 14 },
+  { start: 14, end: 16 },
+  { start: 16, end: 18 },
+  { start: 16, end: 20 },
+  { start: 16, end: 22 },
+  { start: 18, end: 20 },
+  { start: 11, end: 23 },
+  { start: 12, end: 24 },
+  { start: 23, end: 24 },
+  { start: 23, end: 25 },
+  { start: 24, end: 26 },
+  { start: 25, end: 27 },
+  { start: 26, end: 28 },
+  { start: 27, end: 29 },
+  { start: 28, end: 30 },
+  { start: 29, end: 31 },
+  { start: 30, end: 32 },
+  { start: 27, end: 31 },
+  { start: 28, end: 32 },
+];
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
@@ -193,16 +263,6 @@ export function renderOverlay(canvas: HTMLCanvasElement, input: RenderInput): vo
   const confidenceText = (score: number): string => (settings.showConfidence ? ` · ${Math.round(score * 100)}%` : '');
   const idText = (id: number): string => (settings.showIds ? ` #${id}` : '');
   const landmarkColor = '#ffffff';
-  const faceConnections: Connection[] = [
-    ...FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
-    ...FaceLandmarker.FACE_LANDMARKS_LIPS,
-    ...FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
-    ...FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
-    ...FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW,
-    ...FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW,
-    ...FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,
-    ...FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,
-  ];
 
   /* ---------------------------- Objects ---------------------------- */
   for (const object of results.object) {
@@ -222,7 +282,7 @@ export function renderOverlay(canvas: HTMLCanvasElement, input: RenderInput): vo
     const box = mapBox(pose.box);
     const color = settings.pose.color;
     if (settings.showLandmarks) {
-      drawConnections(PoseLandmarker.POSE_CONNECTIONS, pose.landmarks, color, 2.4, 0.9);
+      drawConnections(POSE_CONNECTIONS, pose.landmarks, color, 2.4, 0.9);
       drawPoints(pose.landmarks, color, 3, { onlyVisible: true });
     }
     if (settings.showBoxes) {
@@ -239,8 +299,8 @@ export function renderOverlay(canvas: HTMLCanvasElement, input: RenderInput): vo
     const box = mapBox(face.box);
     const color = settings.face.color;
     if (settings.showLandmarks) {
-      drawConnections(faceConnections, face.landmarks, color, 1.3, 0.9);
-      drawPoints(face.landmarks.slice(0, FACE_LANDMARK_COUNT), landmarkColor, 1.05, { alpha: 0.45 });
+      drawConnections(FACE_CONNECTIONS, face.landmarks, color, 1.6, 0.9);
+      drawPoints(face.landmarks.slice(0, FACE_LANDMARK_COUNT), landmarkColor, 3, { alpha: 0.95 });
     }
     if (settings.showBoxes) {
       drawBox(box, color);
@@ -258,7 +318,7 @@ export function renderOverlay(canvas: HTMLCanvasElement, input: RenderInput): vo
     const gestureColor = settings.gesture.color;
 
     if (input.showHands && settings.showLandmarks) {
-      drawConnections(HandLandmarker.HAND_CONNECTIONS, hand.landmarks, color, 2.2, 0.95);
+      drawConnections(HAND_CONNECTIONS, hand.landmarks, color, 2.2, 0.95);
       drawPoints(hand.landmarks, color, 2.8);
     }
 
