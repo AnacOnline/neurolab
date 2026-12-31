@@ -6,18 +6,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "npm run export:python",
     "build": "tsc -b && vite build",
+    "prebuild": "npm run export:python",
     "lint": "eslint .",
+    "export:python": "node scripts/export-python.mjs",
+    "vendor:pyodide": "node scripts/vendor-pyodide.mjs",
     "deploy": "npm run build && gh-pages -d dist",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",
     "@fontsource-variable/space-grotesk": "6.0.1",
-    "@mediapipe/tasks-vision": "1.5.0",
     "gh-pages": "^6.3.0",
     "lucide-react": "1.96.0",
-    "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"
@@ -39,6 +41,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "pyodide": "314.0.8",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
     "vite": "^8.4.5"
