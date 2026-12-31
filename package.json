@@ -8,12 +8,14 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "deploy": "npm run build && gh-pages -d dist",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",
     "@fontsource-variable/space-grotesk": "6.0.1",
     "@mediapipe/tasks-vision": "1.5.0",
+    "gh-pages": "^6.3.0",
     "lucide-react": "1.96.0",
     "onnxruntime-web": "1.31.1",
     "react": "^19.3.1",
